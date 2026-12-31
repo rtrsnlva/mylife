@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0d0f17" />
+  <title>65% Life System — Not Goals, But Systems</title>
+  <style>
+    :root {
+      --bg: #0d0f17;
+      --card: #161a29;
+      --card-border: #262c44;
+      --text: #f3f5fc;
+      --muted: #8f98b8;
+      --accent: #7c5cff;
+      --win: #10b981;
+      --skip: #ef4444;
+      --gold: #f59e0b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+
+    body {
+      background: radial-gradient(circle at top, #171c30 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .quote {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    h1 { font-size: 22px; font-weight: 800; margin-top: 2px; }
+
+    .rank-badge {
+      background: linear-gradient(135deg, #27224b, #1c243b);
+      border: 1px solid #3c3575;
+      padding: 8px 12px;
+      border-radius: 12px;
+      text-align: right;
+    }
+
+    .rank-badge span { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .rank-badge strong { font-size: 14px; color: var(--gold); }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .bar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+
+    .status-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(124, 92, 255, 0.15);
+      color: #b7a6ff;
+      transition: all 0.3s ease;
+    }
+
+    .status-pill.win {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      box-shadow: 0 0 15px rgba(16, 185, 129, 0.25);
+    }
+
+    .progress-track {
+      position: relative;
+      height: 16px;
+      background: #0b0d14;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #22273d;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #38bdf8);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+    }
+
+    .progress-fill.win {
+      background: linear-gradient(90deg, #059669, #34d399);
+    }
+
+    .threshold-marker {
+      position: absolute;
+      left: 65%;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: var(--gold);
+      z-index: 2;
+    }
+
+    .threshold-label {
+      position: relative;
+      height: 16px;
+      margin-top: 4px;
+      font-size: 10px;
+      color: var(--gold);
+    }
+
+    .threshold-label span {
+      position: absolute;
+      left: 65%;
+      transform: translateX(-50%);
+      font-weight: 700;
+    }
+
+    .deck-container {
+      position: relative;
+      height: 265px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .swipe-card {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(160deg, #1d2236 0%, #141826 100%);
+      border: 1px solid #2f3754;
+      border-radius: 24px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      transition: transform 0.25s ease, opacity 0.25s ease;
+    }
+
+    .swipe-card:active { cursor: grabbing; }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .skill-tag {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .xp-tag {
+      font-weight: 800;
+      color: var(--gold);
+      font-size: 14px;
+    }
+
+    .card-body h2 {
+      font-size: 23px;
+      line-height: 1.25;
+      margin-bottom: 8px;
+    }
+
+    .card-body p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .swipe-hints {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid rgba(255,255,255,0.06);
+      padding-top: 12px;
+    }
+
+    .stamp {
+      position: absolute;
+      top: 22px;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-weight: 900;
+      font-size: 18px;
+      letter-spacing: 2px;
+      opacity: 0;
+      pointer-events: none;
+      border: 3px solid;
+    }
+
+    .stamp.done { right: 22px; color: var(--win); border-color: var(--win); transform: rotate(12deg); }
+    .stamp.skip { left: 22px; color: var(--skip); border-color: var(--skip); transform: rotate(-12deg); }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    button {
+      border: none;
+      padding: 14px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+
+    button:active { transform: scale(0.97); }
+    .btn-skip { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .btn-done { background: var(--win); color: #052e16; }
+
+    .skills-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .skill-box {
+      background: #101320;
+      border: 1px solid #20263b;
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .skill-box-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .mini-bar {
+      height: 6px;
+      background: #1d2236;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .mini-fill {
+      height: 100%;
+      background: var(--accent);
+      transition: width 0.3s ease;
+    }
+
+    .footer-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--card-border);
+      padding: 10px 12px;
+      font-size: 12px;
+      flex: 1;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px;
+      background: var(--card);
+      border: 1px dashed var(--card-border);
+      border-radius: 24px;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 20;
+    }
+
+    .modal.open { display: flex; }
+
+    .modal-box {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 20px;
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid #2c334f;
+      background: #0e111b;
+      color: var(--text);
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <div class="quote">Not Goals, But Systems</div>
+        <h1>Life OS • 65% Rule</h1>
+      </div>
+      <div class="rank-badge">
+        <span>System Rank</span>
+        <strong id="rankTitle">Lv. 1 Initiate</strong>
+      </div>
+    </header>
+
+    <div class="panel">
+      <div class="bar-header">
+        <span>Today's Score: <strong id="scoreText">0%</strong></span>
+        <span class="status-pill" id="statusPill">Target: 65% to Win</span>
+      </div>
+      <div class="progress-track">
+        <div class="threshold-marker"></div>
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="threshold-label"><span>▲ 65% WIN LINE</span></div>
+    </div>
+
+    <div class="deck-container" id="deck"></div>
+
+    <div class="controls">
+      <button class="btn-skip" onclick="handleAction(false)">← Skip Today</button>
+      <button class="btn-done" onclick="handleAction(true)">Complete XP →</button>
+    </div>
+
+    <div class="panel">
+      <div style="font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px;">
+        Lifetime Skill Trees (XP Never Resets)
+      </div>
+      <div class="skills-grid" id="skillsGrid"></div>
+    </div>
+
+    <div class="footer-actions">
+      <button class="btn-ghost" onclick="openModal()">+ Add Habit</button>
+      <button class="btn-ghost" onclick="newDay()">↻ Next Day</button>
+    </div>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="modal-box">
+      <h3 style="font-size: 18px;">Add Habit to Your System</h3>
+      <input id="habitTitle" placeholder="e.g., 30 min Deep Work / Coding" />
+      <input id="habitTrigger" placeholder="Trigger (e.g., Right after morning coffee)" />
+      <select id="habitSkill">
+        <option value="Vitality">⚡ Vitality (Health & Fitness)</option>
+        <option value="Mastery">🧠 Mastery (Coding & Career)</option>
+        <option value="Focus">🎯 Focus (Mind & Discipline)</option>
+        <option value="Wealth">💎 Wealth (Finance & Output)</option>
+      </select>
+      <select id="habitXp">
+        <option value="15">+15 XP (Micro Habit)</option>
+        <option value="25" selected>+25 XP (Core Habit)</option>
+        <option value="40">+40 XP (Deep Block)</option>
+      </select>
+      <div class="modal-actions">
+        <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn-done" onclick="addHabit()">Save Habit</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'life_os_65_state_v1';
+
+    const DEFAULT_HABITS = [
+      { id: 1, title: 'Morning Hydration & Movement', trigger: 'Right after waking up', skill: 'Vitality', xp: 20 },
+      { id: 2, title: '45 min Deep Work Block', trigger: 'Phone in another room after coffee', skill: 'Mastery', xp: 35 },
+      { id: 3, title: 'Read 10 Pages', trigger: 'Before opening social media', skill: 'Focus', xp: 20 },
+      { id: 4, title: 'Workout or 30 min Walk', trigger: 'After finishing main work block', skill: 'Vitality', xp: 30 },
+      { id: 5, title: 'Log Expenses / Daily Review', trigger: 'Right before shutting down desk', skill: 'Wealth', xp: 20 }
+    ];
+
+    const RANKS = [
+      { lv: 1, min: 0, title: 'Initiate' },
+      { lv: 2, min: 100, title: 'Builder' },
+      { lv: 3, min: 250, title: 'Operator' },
+      { lv: 4, min: 500, title: 'Architect' },
+      { lv: 5, min: 900, title: 'System Master' }
+    ];
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        habits: DEFAULT_HABITS,
+        queue: DEFAULT_HABITS.map(h => h.id),
+        completedIds: [],
+        skippedIds: [],
+        skills: { Vitality: 0, Mastery: 0, Focus: 0, Wealth: 0 }
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getTotalXp() {
+      return Object.values(state.skills).reduce((a, b) => a + b, 0);
+    }
+
+    function renderHeader() {
+      const total = getTotalXp();
+      let current = RANKS[0];
+      for (const r of RANKS) {
+        if (total >= r.min) current = r;
+      }
+      document.getElementById('rankTitle').textContent = `Lv. ${current.lv} ${current.title}`;
+    }
+
+    function renderProgress() {
+      const totalHabits = state.habits.length;
+      const done = state.completedIds.length;
+      const pct = totalHabits === 0 ? 0 : Math.round((done / totalHabits) * 100);
+
+      document.getElementById('scoreText').textContent = `${pct}%`;
+      const fill = document.getElementById('progressFill');
+      const pill = document.getElementById('statusPill');
+
+      fill.style.width = `${pct}%`;
+      if (pct >= 65) {
+        fill.classList.add('win');
+        pill.classList.add('win');
+        pill.textContent = 'DAY WON ✓ (65%+)';
+      } else {
+        fill.classList.remove('win');
+        pill.classList.remove('win');
+        pill.textContent = 'Target: 65% to Win';
+      }
+    }
+
+    function renderSkills() {
+      const grid = document.getElementById('skillsGrid');
+      const icons = { Vitality: '⚡', Mastery: '🧠', Focus: '🎯', Wealth: '💎' };
+      grid.innerHTML = Object.entries(state.skills).map(([name, xp]) => {
+        const level = Math.floor(xp / 100) + 1;
+        const pct = xp % 100;
+        return `
+          <div class="skill-box">
+            <div class="skill-box-top">
+              <span>${icons[name] || '★'} ${name}</span>
+              <span style="color: var(--gold);">Lv.${level}</span>
+            </div>
+            <div class="mini-bar">
+              <div class="mini-fill" style="width: ${pct}%;"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDeck() {
+      const deck = document.getElementById('deck');
+      deck.innerHTML = '';
+
+      if (state.queue.length === 0) {
+        const total = state.habits.length;
+        const pct = total === 0 ? 0 : Math.round((state.completedIds.length / total) * 100);
+        const won = pct >= 65;
+        deck.innerHTML = `
+          <div class="empty-state">
+            <div style="font-size: 32px;">${won ? '🏆' : '🌙'}</div>
+            <h2>${won ? 'Day Won!' : 'Deck Complete'}</h2>
+            <p style="font-size: 13px; color: var(--muted);">
+              You scored <strong>${pct}%</strong> today. ${won ? 'Consistency beats perfection.' : 'Reset tomorrow and aim for 65%.'}
+            </p>
+            <button class="btn-done" style="margin-top: 8px; padding: 10px 18px;" onclick="newDay()">Start Next Day</button>
+          </div>
+        `;
+        return;
+      }
+
+      const visibleIds = state.queue.slice(0, 2).reverse();
+      visibleIds.forEach((id, idx) => {
+        const habit = state.habits.find(h => h.id === id);
+        if (!habit) return;
+        const isTop = idx === visibleIds.length - 1;
+        const card = document.createElement('div');
+        card.className = 'swipe-card';
+        if (!isTop) {
+          card.style.transform = 'scale(0.95) translateY(10px)';
+          card.style.opacity = '0.5';
+        }
+        card.innerHTML = `
+          <div class="stamp done">DONE</div>
+          <div class="stamp skip">SKIP</div>
+          <div class="card-top">
+            <span class="skill-tag">${habit.skill}</span>
+            <span class="xp-tag">+${habit.xp} XP</span>
+          </div>
+          <div class="card-body">
+            <h2>${escapeHtml(habit.title)}</h2>
+            <p>Trigger: ${escapeHtml(habit.trigger || 'Anytime today')}</p>
+          </div>
+          <div class="swipe-hints">
+            <span>← Swipe Skip</span>
+            <span>Swipe Done →</span>
+          </div>
+        `;
+        if (isTop) attachSwipe(card);
+        deck.appendChild(card);
+      });
+    }
+
+    function attachSwipe(card) {
+      let startX = 0;
+      let currentX = 0;
+      let dragging = false;
+      const doneStamp = card.querySelector('.stamp.done');
+      const skipStamp = card.querySelector('.stamp.skip');
+
+      const onDown = (e) => {
+        dragging = true;
+        startX = e.clientX || e.touches[0].clientX;
+        card.style.transition = 'none';
+      };
+
+      const onMove = (e) => {
+        if (!dragging) return;
+        const x = e.clientX || (e.touches && e.touches[0].clientX) || startX;
+        currentX = x - startX;
+        const rot = currentX / 18;
+        card.style.transform = `translateX(${currentX}px) rotate(${rot}deg)`;
+        const opacity = Math.min(Math.abs(currentX) / 90, 1);
+        if (currentX > 0) {
+          doneStamp.style.opacity = opacity;
+          skipStamp.style.opacity = 0;
+        } else {
+          skipStamp.style.opacity = opacity;
+          doneStamp.style.opacity = 0;
+        }
+      };
+
+      const onUp = () => {
+        if (!dragging) return;
+        dragging = false;
+        card.style.transition = 'transform 0.25s ease, opacity 0.25s ease';
+        if (currentX > 90) {
+          handleAction(true);
+        } else if (currentX < -90) {
+          handleAction(false);
+        } else {
+          card.style.transform = '';
+          doneStamp.style.opacity = 0;
+          skipStamp.style.opacity = 0;
+        }
+        currentX = 0;
+      };
+
+      card.addEventListener('pointerdown', onDown);
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    }
+
+    function handleAction(completed) {
+      if (state.queue.length === 0) return
